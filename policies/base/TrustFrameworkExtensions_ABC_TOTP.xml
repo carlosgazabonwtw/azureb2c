@@ -12,9 +12,10 @@
     <TenantId>wtwb2cdev.onmicrosoft.com</TenantId>
     <PolicyId>B2C_1A_TrustFrameworkLocalization_ABC_TOTP</PolicyId>
   </BasePolicy>
- <BuildingBlocks>
+  
+  <BuildingBlocks>
     <ClaimsSchema>
-      <!-- Nuevos claims para Corporate Multi-Tenant -->
+      <!-- Claims para Corporate Multi-Tenant -->
       <ClaimType Id="upn">
         <DisplayName>User Principal Name</DisplayName>
         <DataType>string</DataType>
@@ -31,11 +32,23 @@
         <UserHelpText>Tenant ID from the user's organization</UserHelpText>
       </ClaimType>
     </ClaimsSchema>
+
+    <ClaimsTransformations>
+      <!-- Copia signInName a email -->
+      <ClaimsTransformation Id="SignInNameToEmail" TransformationMethod="CopyClaim">
+        <InputClaims>
+          <InputClaim ClaimTypeReferenceId="signInName" TransformationClaimType="inputClaim" />
+        </InputClaims>
+        <OutputClaims>
+          <OutputClaim ClaimTypeReferenceId="email" TransformationClaimType="outputClaim" />
+        </OutputClaims>
+      </ClaimsTransformation>
+    </ClaimsTransformations>
   </BuildingBlocks>
 
   <ClaimsProviders>
 
-    <!-- CORPORATE MULTI-TENANT - Valores por defecto para claims faltantes -->
+    <!-- CORPORATE MULTI-TENANT -->
     <ClaimsProvider>
       <Domain>corporate</Domain>
       <DisplayName>Corporate Account</DisplayName>
@@ -61,7 +74,6 @@
           </CryptographicKeys>
           <OutputClaims>
             <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="oid" />
-            <!-- Valores por defecto en caso de que el IdP no los provea -->
             <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" DefaultValue="Corporate User" />
             <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" DefaultValue="Corporate" />
             <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" DefaultValue="User" />
@@ -81,7 +93,7 @@
       </TechnicalProfiles>
     </ClaimsProvider>
 
-    <!-- GOOGLE - Valores por defecto para claims faltantes -->
+    <!-- GOOGLE -->
     <ClaimsProvider>
       <Domain>google.com</Domain>
       <DisplayName>Google</DisplayName>
@@ -105,7 +117,6 @@
           <OutputClaims>
             <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="id" />
             <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="email" />
-            <!-- Valores por defecto en caso de que Google no los provea -->
             <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" DefaultValue="Google" />
             <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" DefaultValue="User" />
             <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" DefaultValue="Google User" />
@@ -122,7 +133,7 @@
       </TechnicalProfiles>
     </ClaimsProvider>
 
-    <!-- MICROSOFT ACCOUNT - Valores por defecto para claims faltantes -->
+    <!-- MICROSOFT ACCOUNT -->
     <ClaimsProvider>
       <Domain>live.com</Domain>
       <DisplayName>Microsoft Account</DisplayName>
@@ -145,7 +156,6 @@
           </CryptographicKeys>
           <OutputClaims>
             <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="oid" />
-            <!-- Valores por defecto en caso de que Microsoft no los provea -->
             <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" DefaultValue="Microsoft" />
             <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" DefaultValue="User" />
             <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" DefaultValue="Microsoft User" />
@@ -163,28 +173,97 @@
       </TechnicalProfiles>
     </ClaimsProvider>
 
-    <!-- LOCAL ACCOUNT - DESHABILITAR SIGN UP -->
+    <!-- LOCAL ACCOUNT - PASSWORDLESS (Solo Email + TOTP) -->
     <ClaimsProvider>
-      <DisplayName>Local Account SignIn</DisplayName>
+      <DisplayName>Local Account - Passwordless</DisplayName>
       <TechnicalProfiles>
-        <!-- Override para deshabilitar el botón de Sign Up -->
-        <TechnicalProfile Id="SelfAsserted-LocalAccountSignin-Email">
+        
+        <!-- Self-Asserted: Solo captura email, sin password -->
+        <TechnicalProfile Id="SelfAsserted-LocalAccountSignin-Email-Passwordless">
+          <DisplayName>Local Account Signin - Email Only</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.SelfAssertedAttributeProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
           <Metadata>
-            <!-- Deshabilitar el link de Sign Up -->
+            <Item Key="ContentDefinitionReferenceId">api.localaccountsignin</Item>
             <Item Key="setting.showSignupLink">false</Item>
+            <Item Key="setting.operatingMode">Email</Item>
           </Metadata>
+          <IncludeInSso>false</IncludeInSso>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="signInName" DefaultValue="{OIDC:LoginHint}" AlwaysUseDefaultValue="true" />
+          </InputClaims>
+          <DisplayClaims>
+            <DisplayClaim ClaimTypeReferenceId="signInName" Required="true" />
+          </DisplayClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="signInName" Required="true" />
+            <OutputClaim ClaimTypeReferenceId="email" />
+            <OutputClaim ClaimTypeReferenceId="objectId" />
+            <OutputClaim ClaimTypeReferenceId="authenticationSource" />
+          </OutputClaims>
+          <ValidationTechnicalProfiles>
+            <ValidationTechnicalProfile ReferenceId="AAD-UserReadUsingEmailAddress-NoError" />
+          </ValidationTechnicalProfiles>
+          <UseTechnicalProfileForSessionManagement ReferenceId="SM-AAD" />
         </TechnicalProfile>
 
-        <TechnicalProfile Id="login-NonInteractive">
+        <!-- Validation: Lee usuario si existe, pero NO falla si no existe -->
+        <TechnicalProfile Id="AAD-UserReadUsingEmailAddress-NoError">
           <Metadata>
-            <Item Key="client_id">a62f26df-70b5-49a1-ae0a-ab84a21f159a</Item>
-            <Item Key="IdTokenAudience">dcbe5fc9-804b-477e-a4e4-cc642b4cc303</Item>
+            <Item Key="Operation">Read</Item>
+            <Item Key="RaiseErrorIfClaimsPrincipalDoesNotExist">false</Item>
           </Metadata>
+          <IncludeInSso>false</IncludeInSso>
           <InputClaims>
-            <InputClaim ClaimTypeReferenceId="client_id" DefaultValue="a62f26df-70b5-49a1-ae0a-ab84a21f159a" />
-            <InputClaim ClaimTypeReferenceId="resource_id" PartnerClaimType="resource" DefaultValue="dcbe5fc9-804b-477e-a4e4-cc642b4cc303" />
+            <InputClaim ClaimTypeReferenceId="signInName" PartnerClaimType="signInNames.emailAddress" Required="true" />
           </InputClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId" />
+            <OutputClaim ClaimTypeReferenceId="authenticationSource" DefaultValue="localAccountAuthentication" AlwaysUseDefaultValue="true" />
+            <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
+            <OutputClaim ClaimTypeReferenceId="displayName" />
+            <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress" />
+          </OutputClaims>
+          <IncludeTechnicalProfile ReferenceId="AAD-Common" />
         </TechnicalProfile>
+
+        <!-- Crea usuario passwordless si no existe -->
+        <TechnicalProfile Id="AAD-UserWriteUsingEmail-Passwordless">
+          <Metadata>
+            <Item Key="Operation">Write</Item>
+            <Item Key="RaiseErrorIfClaimsPrincipalAlreadyExists">false</Item>
+          </Metadata>
+          <IncludeInSso>false</IncludeInSso>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="signInName" PartnerClaimType="signInNames.emailAddress" Required="true" />
+          </InputClaims>
+          <PersistedClaims>
+            <PersistedClaim ClaimTypeReferenceId="signInName" PartnerClaimType="signInNames.emailAddress" />
+            <PersistedClaim ClaimTypeReferenceId="displayName" DefaultValue="Local User" />
+            <PersistedClaim ClaimTypeReferenceId="passwordPolicies" DefaultValue="DisablePasswordExpiration, DisableStrongPassword" />
+          </PersistedClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId" />
+            <OutputClaim ClaimTypeReferenceId="newUser" PartnerClaimType="newClaimsPrincipalCreated" />
+            <OutputClaim ClaimTypeReferenceId="authenticationSource" DefaultValue="localAccountAuthentication" AlwaysUseDefaultValue="true" />
+            <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
+            <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress" />
+          </OutputClaims>
+          <IncludeTechnicalProfile ReferenceId="AAD-Common" />
+          <UseTechnicalProfileForSessionManagement ReferenceId="SM-AAD" />
+        </TechnicalProfile>
+
+        <!-- Claims Transformation: Copia signInName a email -->
+        <TechnicalProfile Id="CopySignInNameToEmail">
+          <DisplayName>Copy SignInName to Email</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.ClaimsTransformationProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="email" />
+          </OutputClaims>
+          <OutputClaimsTransformations>
+            <OutputClaimsTransformation ReferenceId="SignInNameToEmail" />
+          </OutputClaimsTransformations>
+        </TechnicalProfile>
+
       </TechnicalProfiles>
     </ClaimsProvider>
 

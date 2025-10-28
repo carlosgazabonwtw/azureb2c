@@ -8,6 +8,7 @@
     <TenantId>wtwb2cdev.onmicrosoft.com</TenantId>
     <PolicyId>B2C_1A_TrustFrameworkExtensions_ABC_TOTP</PolicyId>
   </BasePolicy>
+  
   <BuildingBlocks>
     <ClaimsSchema>
       <!--TOTP claims-->
@@ -94,12 +95,9 @@
           <Pattern RegularExpression="^[a-zA-Z0-9]+[a-zA-Z0-9_-]*$" HelpText="The username you have provided is not valid. It must begin with an alphabetical character or number, and can only contain alphanumeric characters and the following symbols: _ -" />
         </Restriction>
       </ClaimType>
-
-      <!--End of TOTP Claims-->
     </ClaimsSchema>
+    
     <ClaimsTransformations>
-
-      <!--TOTP Claim Transforms-->
       <ClaimsTransformation Id="GetEmailFromReadOnlyEmail" TransformationMethod="CopyClaim">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="ReadOnlyEmail" TransformationClaimType="inputClaim" />
@@ -118,14 +116,12 @@
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!-- Create a TOPT secret key-->
       <ClaimsTransformation Id="CreateSecret" TransformationMethod="CreateOtpSecret">
         <OutputClaims>
           <OutputClaim ClaimTypeReferenceId="secretKey" TransformationClaimType="outputClaim" />
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!-- Create the TOTP issuer name. The issuer name is your tenant name, such as "Contoso demo" -->
       <ClaimsTransformation Id="CreateIssuer" TransformationMethod="CreateStringClaim">
         <InputParameters>
           <InputParameter Id="value" DataType="string" Value="{AuthenticatorIssuer}" />
@@ -135,8 +131,6 @@
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!-- Create the TOTP URI label. The label is a combination of the totpIdentifier and the issuer name:
-           For example, Contoso demo:emily@fabrikam.com-->
       <ClaimsTransformation Id="CreateUriLabel" TransformationMethod="FormatStringMultipleClaims">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="issuer" TransformationClaimType="inputClaim1" />
@@ -150,9 +144,6 @@
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!-- Create the TOTP URI. The label is a combination of the CreateUriLabel and the secret key:
-      For example, otpauth://totp/Contoso%20demo:emily@fabrikam.com?secret=fay2lj7ynpntjgqa&issuer=Contoso+demo
-      This URI is later converted into a QR code that is presented to the user-->
       <ClaimsTransformation Id="CreateUriString" TransformationMethod="BuildUri">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="uriLabel" TransformationClaimType="path" />
@@ -168,7 +159,6 @@
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!-- Copy the signInName to the totpIdentifier -->
       <ClaimsTransformation Id="SignInNameToTotpIdentifier" TransformationMethod="CopyClaim">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="signInName" TransformationClaimType="inputClaim" />
@@ -178,7 +168,6 @@
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!-- Copy the email to the totpIdentifier -->
       <ClaimsTransformation Id="EmailToTotpIdentifier" TransformationMethod="CopyClaim">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="email" TransformationClaimType="inputClaim" />
@@ -188,7 +177,6 @@
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!-- Copy the UserId to the totpIdentifier -->
       <ClaimsTransformation Id="UserIdToLogonIdentifier" TransformationMethod="CopyClaim">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="UserId" TransformationClaimType="inputClaim" />
@@ -197,9 +185,6 @@
           <OutputClaim ClaimTypeReferenceId="totpIdentifier" TransformationClaimType="outputClaim" />
         </OutputClaims>
       </ClaimsTransformation>
-
-      <!-- end of TOTP Claims Transforms-->
-
     </ClaimsTransformations>
 
     <ContentDefinitions>
@@ -217,7 +202,6 @@
     </ContentDefinitions>
 
     <Localization>
-      <!-- TOTP localized strings (English) -->
       <LocalizedResources Id="api.selfasserted.totp.en">
         <LocalizedStrings>
           <LocalizedString ElementType="DisplayControl" ElementId="authenticatorAppIconControl" StringId="title_text">Download the Microsoft Authenticator using the download links for iOS and Android or use any other authenticator app of your choice.</LocalizedString>
@@ -230,21 +214,15 @@
           <LocalizedString ElementType="DisplayControl" ElementId="authenticatorInfoControl" StringId="account_name">Account Name:</LocalizedString>
           <LocalizedString ElementType="DisplayControl" ElementId="authenticatorInfoControl" StringId="display_prefix">Secret</LocalizedString>
           <LocalizedString ElementType="DisplayControl" ElementId="authenticatorInfoControl" StringId="collapse_text">Still having trouble?</LocalizedString>
-
-          <!-- Verification -->
           <LocalizedString ElementType="ClaimType" ElementId="QrCodeVerifyInstruction" StringId="DisplayName">Enter the verification code from your authenticator app.</LocalizedString>
           <LocalizedString ElementType="ClaimType" ElementId="otpCode" StringId="DisplayName">Enter your code.</LocalizedString>
         </LocalizedStrings>
       </LocalizedResources>
     </Localization>
 
-
     <DisplayControls>
-
-      <!-- Render the authenticator apps icon. -->
       <DisplayControl Id="authenticatorAppIconControl" UserInterfaceControlType="AuthenticatorAppIconControl" />
 
-      <!-- Render the QR code. It takes the URI (qrCodeContent) input claim and renders it as a QR code-->
       <DisplayControl Id="totpQrCodeControl" UserInterfaceControlType="QrCodeControl">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="qrCodeContent" />
@@ -254,7 +232,6 @@
         </DisplayClaims>
       </DisplayControl>
 
-      <!-- Render the TOTP information. It takes the totpIdentifier and the secretKey input claims and renders as a plan text-->
       <DisplayControl Id="authenticatorInfoControl" UserInterfaceControlType="AuthenticatorInfoControl">
         <InputClaims>
           <InputClaim ClaimTypeReferenceId="totpIdentifier" />
@@ -265,20 +242,14 @@
           <DisplayClaim ClaimTypeReferenceId="secretKey" />
         </DisplayClaims>
       </DisplayControl>
-
     </DisplayControls>
-
-    <!--End of TOTP contols-->
   </BuildingBlocks>
 
   <ClaimsProviders>
-    <!--Start TOTP-->
+    <!-- TOTP Claims Providers -->
     <ClaimsProvider>
       <DisplayName>TOTP</DisplayName>
       <TechnicalProfiles>
-
-        <!-- Begin the TOTP verification process. 
-             This technical profile is called right before the AzureMfa-VerifyOTP technical profile-->
         <TechnicalProfile Id="AzureMfa-BeginVerifyOTP">
           <DisplayName>Create Device</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureMfaProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -292,8 +263,6 @@
           </InputClaims>
         </TechnicalProfile>
 
-        <!-- Verify the TOTP verification process. 
-             This technical profile is called immediately after the AzureMfa-BeginVerifyOTP technical profile-->
         <TechnicalProfile Id="AzureMfa-VerifyOTP">
           <DisplayName>Verify OTP</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureMfaProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -305,8 +274,6 @@
           </InputClaims>
         </TechnicalProfile>
 
-        <!-- Check the number of devices available for the user. 
-             If the number of available devices is zero it indicates the user hasn't enrolled yet -->
         <TechnicalProfile Id="AzureMfa-GetAvailableDevices">
           <DisplayName>Get Available Devices</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureMfaProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -321,7 +288,6 @@
           </OutputClaims>
         </TechnicalProfile>
 
-        <!-- TOTP session manager for verification-->
         <TechnicalProfile Id="SM-MFA-TOTP">
           <DisplayName>Session Mananagement Provider</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.SSO.DefaultSSOSessionProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -331,7 +297,6 @@
           </PersistedClaims>
         </TechnicalProfile>
 
-        <!-- TOTP session manager for input-->
         <TechnicalProfile Id="SM-MFA-Totp-Input">
           <DisplayName>Session Mananagement Provider</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.SSO.DefaultSSOSessionProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -341,11 +306,6 @@
           </PersistedClaims>
         </TechnicalProfile>
 
-        <!-- Self-asserted technical profile that asks the user to enroll to the TOTP MFA. The technical profile:
-              1) Creates the TOTP secret
-              2) Sets the issuer name and the URI
-              3) Renders the QR code and the authentication URI
-             -->
         <TechnicalProfile Id="EnableOTPAuthentication">
           <DisplayName>Sign up with Authenticator app</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.SelfAssertedAttributeProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -379,7 +339,6 @@
           <UseTechnicalProfileForSessionManagement ReferenceId="SM-MFA-Totp-Input" />
         </TechnicalProfile>
 
-        <!-- Self-asserted technical profile that verifies the TOTP-->
         <TechnicalProfile Id="OTPVerification">
           <DisplayName>Sign in with Authenticator app</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.SelfAssertedAttributeProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -405,7 +364,6 @@
           <UseTechnicalProfileForSessionManagement ReferenceId="SM-MFA-TOTP" />
         </TechnicalProfile>
 
-        <!-- Set the number of devices to 0 (default value) -->
         <TechnicalProfile Id="SetTotpDefaultValue">
           <DisplayName>Set Totp Default Values</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.ClaimsTransformationProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -414,7 +372,6 @@
           </OutputClaims>
         </TechnicalProfile>
 
-        <!-- Copy the UserId to the totpIdentifier -->
         <TechnicalProfile Id="CreateTotpIdentifier-UserId">
           <DisplayName>Set Totp Default Values</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.ClaimsTransformationProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -426,7 +383,6 @@
           </OutputClaimsTransformations>
         </TechnicalProfile>
 
-        <!-- Copy the SignInName to the totpIdentifier -->
         <TechnicalProfile Id="CreateTotpIdentifier-SignInName">
           <DisplayName>Set Totp Default Values</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.ClaimsTransformationProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -438,7 +394,6 @@
           </OutputClaimsTransformations>
         </TechnicalProfile>
 
-        <!-- Copy the Email to the totpIdentifier -->
         <TechnicalProfile Id="CreateTotpIdentifier-Email">
           <DisplayName>Set Totp Default Values</DisplayName>
           <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.ClaimsTransformationProtocolProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
@@ -471,48 +426,40 @@
             <OutputClaimsTransformation ReferenceId="GetEmailFromEmails" />
           </OutputClaimsTransformations>
         </TechnicalProfile>
-        <!--end of TOTP-->
       </TechnicalProfiles>
     </ClaimsProvider>
 
+    <!-- AAD Override -->
     <ClaimsProvider>
       <DisplayName>Azure Active Directory</DisplayName>
       <TechnicalProfiles>
         <TechnicalProfile Id="AAD-UserReadUsingObjectId">
           <OutputClaims>
-            <!-- The userPrincipalName is required for the AzureMfaProtocolProvider technical profiles-->
             <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
           </OutputClaims>
         </TechnicalProfile>
 
-        <!-- MODIFICACIÓN CRÍTICA: AAD-UserWriteUsingAlternativeSecurityId 
-             Ahora acepta valores por defecto y no requiere InputClaimsTransformations -->
+        <!-- Override: Crear usuario social sin formulario -->
         <TechnicalProfile Id="AAD-UserWriteUsingAlternativeSecurityId">
           <Metadata>
             <Item Key="Operation">Write</Item>
             <Item Key="RaiseErrorIfClaimsPrincipalAlreadyExists">true</Item>
           </Metadata>
           <IncludeInSso>false</IncludeInSso>
-          <!-- ELIMINADO: InputClaimsTransformations que requería otherMails -->
           <InputClaims>
             <InputClaim ClaimTypeReferenceId="alternativeSecurityId" PartnerClaimType="alternativeSecurityId" Required="true" />
           </InputClaims>
           <PersistedClaims>
-            <!-- Required claims -->
             <PersistedClaim ClaimTypeReferenceId="alternativeSecurityId" />
             <PersistedClaim ClaimTypeReferenceId="userPrincipalName" />
             <PersistedClaim ClaimTypeReferenceId="mailNickName" DefaultValue="user" />
-            <!-- Valores por defecto aseguran que siempre hay un displayName -->
             <PersistedClaim ClaimTypeReferenceId="displayName" DefaultValue="Social User" />
-
-            <!-- Optional claims con valores por defecto -->
             <PersistedClaim ClaimTypeReferenceId="givenName" />
             <PersistedClaim ClaimTypeReferenceId="surname" />
           </PersistedClaims>
           <OutputClaims>
             <OutputClaim ClaimTypeReferenceId="objectId" />
             <OutputClaim ClaimTypeReferenceId="newUser" PartnerClaimType="newClaimsPrincipalCreated" />
-            <!-- userPrincipalName es necesario para TOTP -->
             <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
           </OutputClaims>
           <IncludeTechnicalProfile ReferenceId="AAD-Common" />
@@ -520,82 +467,39 @@
         </TechnicalProfile>
       </TechnicalProfiles>
     </ClaimsProvider>
-
-    <ClaimsProvider>
-      <DisplayName>Local Account</DisplayName>
-      <TechnicalProfiles>
-        <TechnicalProfile Id="LocalAccountSignUpWithLogonEmail">
-          <OutputClaims>
-            <!-- The userPrincipalName is required for the AzureMfaProtocolProvider technical profiles-->
-            <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
-          </OutputClaims>
-        </TechnicalProfile>
-
-        <TechnicalProfile Id="SelfAsserted-LocalAccountSignin-Email">
-          <OutputClaims>
-            <!-- The userPrincipalName is required for the AzureMfaProtocolProvider technical profiles-->
-            <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
-          </OutputClaims>
-        </TechnicalProfile>
-      </TechnicalProfiles>
-    </ClaimsProvider>
   </ClaimsProviders>
 
   <UserJourneys>
-    <UserJourney Id="PasswordResetWithTOTP">
-      <OrchestrationSteps>
-        <OrchestrationStep Order="1" Type="ClaimsExchange">
-          <ClaimsExchanges>
-            <ClaimsExchange Id="PasswordResetUsingEmailAddressExchange" TechnicalProfileReferenceId="LocalAccountDiscoveryUsingEmailAddress" />
-          </ClaimsExchanges>
-        </OrchestrationStep>
-
-        <!-- Call the TOTP enrollment sub journey. If user already enrolled the sub journey will not ask the user to enroll -->
-        <OrchestrationStep Order="2" Type="InvokeSubJourney">
-          <JourneyList>
-            <Candidate SubJourneyReferenceId="TotpFactor-Input" />
-          </JourneyList>
-        </OrchestrationStep>
-
-        <!-- Call the TOTP validation sub journey-->
-        <OrchestrationStep Order="3" Type="InvokeSubJourney">
-          <JourneyList>
-            <Candidate SubJourneyReferenceId="TotpFactor-Verify" />
-          </JourneyList>
-        </OrchestrationStep>
-
-        <OrchestrationStep Order="4" Type="ClaimsExchange">
-          <ClaimsExchanges>
-            <ClaimsExchange Id="NewCredentials" TechnicalProfileReferenceId="LocalAccountWritePasswordUsingObjectId" />
-          </ClaimsExchanges>
-        </OrchestrationStep>
-
-        <OrchestrationStep Order="5" Type="SendClaims" CpimIssuerTechnicalProfileReferenceId="JwtIssuer" />
-      </OrchestrationSteps>
-      <ClientDefinition ReferenceId="DefaultWeb" />
-    </UserJourney>
-
+    <!-- User Journey Passwordless con TOTP -->
     <UserJourney Id="SignUpOrSignInTOTP">
       <OrchestrationSteps>
 
-        <!-- Paso 1: Página de login SOLO SIGN IN (sin opción de registro) -->
+        <!-- Paso 1: Página de login (Social Providers + Local Email sin password) -->
         <OrchestrationStep Order="1" Type="CombinedSignInAndSignUp" ContentDefinitionReferenceId="api.signuporsignin">
           <ClaimsProviderSelections>
             <ClaimsProviderSelection TargetClaimsExchangeId="CorporateExchange" />
             <ClaimsProviderSelection TargetClaimsExchangeId="GoogleExchange" />
             <ClaimsProviderSelection TargetClaimsExchangeId="MicrosoftAccountExchange" />
-            <ClaimsProviderSelection ValidationClaimsExchangeId="LocalAccountSigninEmailExchange" />
+            <ClaimsProviderSelection ValidationClaimsExchangeId="LocalAccountSigninEmailPasswordless" />
           </ClaimsProviderSelections>
           <ClaimsExchanges>
-            <ClaimsExchange Id="LocalAccountSigninEmailExchange" TechnicalProfileReferenceId="SelfAsserted-LocalAccountSignin-Email" />
+            <!-- Local Account: Solo email, sin password -->
+            <ClaimsExchange Id="LocalAccountSigninEmailPasswordless" TechnicalProfileReferenceId="SelfAsserted-LocalAccountSignin-Email-Passwordless" />
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Paso 2: Ejecutar autenticación con IdP seleccionado (SIN SignUpWithLogonEmailExchange) -->
+        <!-- Paso 2: Ejecutar autenticación con IdP seleccionado (SOLO SOCIAL) -->
         <OrchestrationStep Order="2" Type="ClaimsExchange">
           <Preconditions>
+            <!-- Saltar si objectId ya existe (usuario local encontrado) -->
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
               <Value>objectId</Value>
+              <Action>SkipThisOrchestrationStep</Action>
+            </Precondition>
+            <!-- Saltar si es local account -->
+            <Precondition Type="ClaimEquals" ExecuteActionsIf="true">
+              <Value>authenticationSource</Value>
+              <Value>localAccountAuthentication</Value>
               <Action>SkipThisOrchestrationStep</Action>
             </Precondition>
           </Preconditions>
@@ -620,58 +524,97 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- PASO 4 ELIMINADO: Ya no se muestra SelfAsserted-Social
-             El usuario se crea directamente sin formulario -->
-
-        <!-- Paso 4 (antes 5): Crear usuario en AAD si no existe -->
+        <!-- Paso 4: Crear usuario SOCIAL en AAD si no existe -->
         <OrchestrationStep Order="4" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
               <Value>objectId</Value>
               <Action>SkipThisOrchestrationStep</Action>
             </Precondition>
+            <!-- Solo ejecutar para social providers -->
+            <Precondition Type="ClaimEquals" ExecuteActionsIf="true">
+              <Value>authenticationSource</Value>
+              <Value>localAccountAuthentication</Value>
+              <Action>SkipThisOrchestrationStep</Action>
+            </Precondition>
           </Preconditions>
           <ClaimsExchanges>
-            <ClaimsExchange Id="AADUserWrite" TechnicalProfileReferenceId="AAD-UserWriteUsingAlternativeSecurityId" />
+            <ClaimsExchange Id="AADUserWriteSocial" TechnicalProfileReferenceId="AAD-UserWriteUsingAlternativeSecurityId" />
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Paso 5 (antes 6): Leer datos del usuario -->
+        <!-- Paso 5: Crear usuario LOCAL passwordless si no existe -->
         <OrchestrationStep Order="5" Type="ClaimsExchange">
+          <Preconditions>
+            <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
+              <Value>objectId</Value>
+              <Action>SkipThisOrchestrationStep</Action>
+            </Precondition>
+            <!-- Solo ejecutar para local account -->
+            <Precondition Type="ClaimEquals" ExecuteActionsIf="false">
+              <Value>authenticationSource</Value>
+              <Value>localAccountAuthentication</Value>
+              <Action>SkipThisOrchestrationStep</Action>
+            </Precondition>
+          </Preconditions>
+          <ClaimsExchanges>
+            <ClaimsExchange Id="AADUserWriteLocal" TechnicalProfileReferenceId="AAD-UserWriteUsingEmail-Passwordless" />
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Paso 6: Copiar signInName a email para TOTP identifier (solo para local) -->
+        <OrchestrationStep Order="6" Type="ClaimsExchange">
+          <Preconditions>
+            <!-- Solo ejecutar para local account -->
+            <Precondition Type="ClaimEquals" ExecuteActionsIf="false">
+              <Value>authenticationSource</Value>
+              <Value>localAccountAuthentication</Value>
+              <Action>SkipThisOrchestrationStep</Action>
+            </Precondition>
+            <!-- Saltar si email ya existe -->
+            <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
+              <Value>email</Value>
+              <Action>SkipThisOrchestrationStep</Action>
+            </Precondition>
+          </Preconditions>
+          <ClaimsExchanges>
+            <ClaimsExchange Id="CopySignInNameToEmail" TechnicalProfileReferenceId="CopySignInNameToEmail" />
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Paso 7: Leer datos completos del usuario -->
+        <OrchestrationStep Order="7" Type="ClaimsExchange">
           <ClaimsExchanges>
             <ClaimsExchange Id="AADUserReadWithObjectId" TechnicalProfileReferenceId="AAD-UserReadUsingObjectId" />
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Paso 6 (antes 7): Enrollment TOTP (si el usuario no tiene dispositivos registrados) -->
-        <OrchestrationStep Order="6" Type="InvokeSubJourney">
+        <!-- Paso 8: Enrollment TOTP (si no tiene dispositivos) -->
+        <OrchestrationStep Order="8" Type="InvokeSubJourney">
           <JourneyList>
             <Candidate SubJourneyReferenceId="TotpFactor-Input" />
           </JourneyList>
         </OrchestrationStep>
 
-        <!-- Paso 7 (antes 8): Verificación TOTP (si el usuario tiene dispositivos registrados) -->
-        <OrchestrationStep Order="7" Type="InvokeSubJourney">
+        <!-- Paso 9: Verificación TOTP (si tiene dispositivos) -->
+        <OrchestrationStep Order="9" Type="InvokeSubJourney">
           <JourneyList>
             <Candidate SubJourneyReferenceId="TotpFactor-Verify" />
           </JourneyList>
         </OrchestrationStep>
 
-        <!-- Paso 8 (antes 9): Emitir token -->
-        <OrchestrationStep Order="8" Type="SendClaims" CpimIssuerTechnicalProfileReferenceId="JwtIssuer" />
+        <!-- Paso 10: Emitir token -->
+        <OrchestrationStep Order="10" Type="SendClaims" CpimIssuerTechnicalProfileReferenceId="JwtIssuer" />
 
       </OrchestrationSteps>
       <ClientDefinition ReferenceId="DefaultWeb" />
     </UserJourney>
   </UserJourneys>
+  
   <SubJourneys>
-
-    <!--TOTP subjourneys-->
-    <!-- Set the required claims numberOfAvailableDevices and totpIdentifier-->
+    <!-- SubJourney: Inicializar valores TOTP -->
     <SubJourney Id="SetTotpInitialValue" Type="Call">
       <OrchestrationSteps>
-
-        <!-- If number of available device claim not exists, set the value to 0-->
         <OrchestrationStep Order="1" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
@@ -684,10 +627,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- The following orchestration steps try to get the user identifier for different 
-             type of authentication, such as local and social account.-->
-        
-        <!-- Try to get the identifier from UserId-->
         <OrchestrationStep Order="2" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
@@ -704,7 +643,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Get the identifier from email-->
         <OrchestrationStep Order="3" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
@@ -721,7 +659,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Get the identifier from the user's emails -->
         <OrchestrationStep Order="4" Type="InvokeSubJourney">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
@@ -738,7 +675,6 @@
           </JourneyList>
         </OrchestrationStep>
         
-        <!-- Get the identifier from local account sign-in name-->
         <OrchestrationStep Order="5" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
@@ -757,7 +693,6 @@
       </OrchestrationSteps>
     </SubJourney>
 
-    <!-- Get the identifier from the user's emails -->
     <SubJourney Id="ExtractEmailFromEmailsForTotpIdentifier" Type="Call">
       <OrchestrationSteps>
         <OrchestrationStep Order="1" Type="ClaimsExchange">
@@ -807,19 +742,15 @@
       </OrchestrationSteps>
     </SubJourney>
 
-    <!-- TOTP verification sub journey-->
+    <!-- SubJourney: Verificación TOTP -->
     <SubJourney Id="TotpFactor-Verify" Type="Call">
       <OrchestrationSteps>
-        
-        <!-- Set the required claims numberOfAvailableDevices and totpIdentifier-->
         <OrchestrationStep Order="1" Type="InvokeSubJourney">
           <JourneyList>
             <Candidate SubJourneyReferenceId="SetTotpInitialValue" />
           </JourneyList>
         </OrchestrationStep>
 
-        <!-- If current user is not a new one (this is a sign-in flow, and not sign-up), 
-             check the number of available devices. -->
         <OrchestrationStep Order="2" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimEquals" ExecuteActionsIf="true">
@@ -833,8 +764,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- If the number of available devices isn't zero (user has enrolled before), 
-             begin the TOTP verification session -->
         <OrchestrationStep Order="3" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimEquals" ExecuteActionsIf="true">
@@ -848,8 +777,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- If the number of available devices isn't zero (user has enrolled before), 
-             render the TOTP verification page -->
         <OrchestrationStep Order="4" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimEquals" ExecuteActionsIf="true">
@@ -865,19 +792,15 @@
       </OrchestrationSteps>
     </SubJourney>
 
-    <!-- TOTP enrollment sub journey-->
+    <!-- SubJourney: Enrollment TOTP -->
     <SubJourney Id="TotpFactor-Input" Type="Call">
       <OrchestrationSteps>
-
-        <!-- Set the required claims numberOfAvailableDevices and totpIdentifier-->
         <OrchestrationStep Order="1" Type="InvokeSubJourney">
           <JourneyList>
             <Candidate SubJourneyReferenceId="SetTotpInitialValue" />
           </JourneyList>
         </OrchestrationStep>
 
-        <!-- If current user is not a new one (this is a sign-in flow, and not sign-up), 
-             check the number of available devices. -->
         <OrchestrationStep Order="2" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimEquals" ExecuteActionsIf="true">
@@ -891,8 +814,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- If the number of available devices is zero (user hasn't enrolled before), 
-            render the TOTP enrollment page to scan the QR code that starts the enrollment process -->
         <OrchestrationStep Order="3" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimEquals" ExecuteActionsIf="false">
@@ -906,8 +827,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- If the number of available devices is zero (user hasn't enrolled before), 
-             begin the TOTP verification session.  -->
         <OrchestrationStep Order="4" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimEquals" ExecuteActionsIf="false">
@@ -921,8 +840,6 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- If the number of available devices is zero (user hasn't enrolled before), 
-             render the TOTP verification page.  -->
         <OrchestrationStep Order="5" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimEquals" ExecuteActionsIf="false">
