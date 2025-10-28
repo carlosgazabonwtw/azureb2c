@@ -35,7 +35,7 @@
 
   <ClaimsProviders>
 
-    <!-- CORPORATE MULTI-TENANT -->
+    <!-- CORPORATE MULTI-TENANT - Valores por defecto para claims faltantes -->
     <ClaimsProvider>
       <Domain>corporate</Domain>
       <DisplayName>Corporate Account</DisplayName>
@@ -61,9 +61,10 @@
           </CryptographicKeys>
           <OutputClaims>
             <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="oid" />
-            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" />
-            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" />
-            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" />
+            <!-- Valores por defecto en caso de que el IdP no los provea -->
+            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" DefaultValue="Corporate User" />
+            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" DefaultValue="Corporate" />
+            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" DefaultValue="User" />
             <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="email" />
             <OutputClaim ClaimTypeReferenceId="upn" PartnerClaimType="upn" />
             <OutputClaim ClaimTypeReferenceId="userTenantId" PartnerClaimType="tid" />
@@ -80,7 +81,7 @@
       </TechnicalProfiles>
     </ClaimsProvider>
 
-    <!-- GOOGLE -->
+    <!-- GOOGLE - Valores por defecto para claims faltantes -->
     <ClaimsProvider>
       <Domain>google.com</Domain>
       <DisplayName>Google</DisplayName>
@@ -104,9 +105,10 @@
           <OutputClaims>
             <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="id" />
             <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="email" />
-            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" />
-            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" />
-            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" />
+            <!-- Valores por defecto en caso de que Google no los provea -->
+            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" DefaultValue="Google" />
+            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" DefaultValue="User" />
+            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" DefaultValue="Google User" />
             <OutputClaim ClaimTypeReferenceId="identityProvider" DefaultValue="google.com" AlwaysUseDefaultValue="true" />
             <OutputClaim ClaimTypeReferenceId="authenticationSource" DefaultValue="socialIdpAuthentication" AlwaysUseDefaultValue="true" />
           </OutputClaims>
@@ -120,7 +122,7 @@
       </TechnicalProfiles>
     </ClaimsProvider>
 
-    <!-- MICROSOFT ACCOUNT -->
+    <!-- MICROSOFT ACCOUNT - Valores por defecto para claims faltantes -->
     <ClaimsProvider>
       <Domain>live.com</Domain>
       <DisplayName>Microsoft Account</DisplayName>
@@ -143,9 +145,10 @@
           </CryptographicKeys>
           <OutputClaims>
             <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="oid" />
-            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" />
-            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" />
-            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" />
+            <!-- Valores por defecto en caso de que Microsoft no los provea -->
+            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name" DefaultValue="Microsoft" />
+            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name" DefaultValue="User" />
+            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name" DefaultValue="Microsoft User" />
             <OutputClaim ClaimTypeReferenceId="authenticationSource" DefaultValue="socialIdpAuthentication" AlwaysUseDefaultValue="true" />
             <OutputClaim ClaimTypeReferenceId="identityProvider" PartnerClaimType="iss" />
             <OutputClaim ClaimTypeReferenceId="email" />
@@ -186,7 +189,5 @@
     </ClaimsProvider>
 
   </ClaimsProviders>
-
-  <!-- NO incluir UserJourneys aquí - se definen en las políticas TOTP -->
 
 </TrustFrameworkPolicy>

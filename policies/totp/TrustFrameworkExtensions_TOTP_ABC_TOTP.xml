@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <TrustFrameworkPolicy xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://schemas.microsoft.com/online/cpim/schemas/2013/06" PolicySchemaVersion="0.3.0.0" 
     TenantId="wtwb2cdev.onmicrosoft.com" 
     PolicyId="B2C_1A_TrustFrameworkExtensions_TOTP_ABC_TOTP" 
@@ -98,7 +99,6 @@
     </ClaimsSchema>
     <ClaimsTransformations>
 
-
       <!--TOTP Claim Transforms-->
       <ClaimsTransformation Id="GetEmailFromReadOnlyEmail" TransformationMethod="CopyClaim">
         <InputClaims>
@@ -198,16 +198,6 @@
         </OutputClaims>
       </ClaimsTransformation>
 
-      <!--Claim if Phone SignIn is used-->
-      <!--<ClaimsTransformation Id="PhoneNumberIdToLogonIdentifier" TransformationMethod="CopyClaim">
-      <InputClaims>
-        <InputClaim ClaimTypeReferenceId="phoneNumber" TransformationClaimType="inputClaim" />
-      </InputClaims>
-      <OutputClaims>
-        <OutputClaim ClaimTypeReferenceId="totpIdentifier" TransformationClaimType="outputClaim" />
-      </OutputClaims>
-    </ClaimsTransformation>-->
-
       <!-- end of TOTP Claims Transforms-->
 
     </ClaimsTransformations>
@@ -244,7 +234,6 @@
           <!-- Verification -->
           <LocalizedString ElementType="ClaimType" ElementId="QrCodeVerifyInstruction" StringId="DisplayName">Enter the verification code from your authenticator app.</LocalizedString>
           <LocalizedString ElementType="ClaimType" ElementId="otpCode" StringId="DisplayName">Enter your code.</LocalizedString>
-          <!-- <LocalizedString ElementType="UxElement" StringId="button_continue">Verify</LocalizedString> -->
         </LocalizedStrings>
       </LocalizedResources>
     </Localization>
@@ -495,6 +484,40 @@
             <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
           </OutputClaims>
         </TechnicalProfile>
+
+        <!-- MODIFICACIÓN CRÍTICA: AAD-UserWriteUsingAlternativeSecurityId 
+             Ahora acepta valores por defecto y no requiere InputClaimsTransformations -->
+        <TechnicalProfile Id="AAD-UserWriteUsingAlternativeSecurityId">
+          <Metadata>
+            <Item Key="Operation">Write</Item>
+            <Item Key="RaiseErrorIfClaimsPrincipalAlreadyExists">true</Item>
+          </Metadata>
+          <IncludeInSso>false</IncludeInSso>
+          <!-- ELIMINADO: InputClaimsTransformations que requería otherMails -->
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="alternativeSecurityId" PartnerClaimType="alternativeSecurityId" Required="true" />
+          </InputClaims>
+          <PersistedClaims>
+            <!-- Required claims -->
+            <PersistedClaim ClaimTypeReferenceId="alternativeSecurityId" />
+            <PersistedClaim ClaimTypeReferenceId="userPrincipalName" />
+            <PersistedClaim ClaimTypeReferenceId="mailNickName" DefaultValue="user" />
+            <!-- Valores por defecto aseguran que siempre hay un displayName -->
+            <PersistedClaim ClaimTypeReferenceId="displayName" DefaultValue="Social User" />
+
+            <!-- Optional claims con valores por defecto -->
+            <PersistedClaim ClaimTypeReferenceId="givenName" />
+            <PersistedClaim ClaimTypeReferenceId="surname" />
+          </PersistedClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId" />
+            <OutputClaim ClaimTypeReferenceId="newUser" PartnerClaimType="newClaimsPrincipalCreated" />
+            <!-- userPrincipalName es necesario para TOTP -->
+            <OutputClaim ClaimTypeReferenceId="userPrincipalName" />
+          </OutputClaims>
+          <IncludeTechnicalProfile ReferenceId="AAD-Common" />
+          <UseTechnicalProfileForSessionManagement ReferenceId="SM-AAD" />
+        </TechnicalProfile>
       </TechnicalProfiles>
     </ClaimsProvider>
 
@@ -527,7 +550,7 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Call the TOTP enrollment ub journey. If user already enrolled the sub journey will not ask the user to enroll -->
+        <!-- Call the TOTP enrollment sub journey. If user already enrolled the sub journey will not ask the user to enroll -->
         <OrchestrationStep Order="2" Type="InvokeSubJourney">
           <JourneyList>
             <Candidate SubJourneyReferenceId="TotpFactor-Input" />
@@ -580,7 +603,6 @@
             <ClaimsExchange Id="CorporateExchange" TechnicalProfileReferenceId="Corporate-MultiTenant-OpenIdConnect" />
             <ClaimsExchange Id="GoogleExchange" TechnicalProfileReferenceId="Google-OAuth2" />
             <ClaimsExchange Id="MicrosoftAccountExchange" TechnicalProfileReferenceId="MSA-MicrosoftAccount-OpenIdConnect" />
-            <!-- ELIMINADO: SignUpWithLogonEmailExchange -->
           </ClaimsExchanges>
         </OrchestrationStep>
 
@@ -598,21 +620,11 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Paso 4: Completar perfil para nuevos usuarios sociales -->
-        <OrchestrationStep Order="4" Type="ClaimsExchange">
-          <Preconditions>
-            <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
-              <Value>objectId</Value>
-              <Action>SkipThisOrchestrationStep</Action>
-            </Precondition>
-          </Preconditions>
-          <ClaimsExchanges>
-            <ClaimsExchange Id="SelfAsserted-Social" TechnicalProfileReferenceId="SelfAsserted-Social" />
-          </ClaimsExchanges>
-        </OrchestrationStep>
+        <!-- PASO 4 ELIMINADO: Ya no se muestra SelfAsserted-Social
+             El usuario se crea directamente sin formulario -->
 
-        <!-- Paso 5: Crear usuario en AAD si no existe -->
-        <OrchestrationStep Order="5" Type="ClaimsExchange">
+        <!-- Paso 4 (antes 5): Crear usuario en AAD si no existe -->
+        <OrchestrationStep Order="4" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
               <Value>objectId</Value>
@@ -624,29 +636,29 @@
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Paso 6: Leer datos del usuario -->
-        <OrchestrationStep Order="6" Type="ClaimsExchange">
+        <!-- Paso 5 (antes 6): Leer datos del usuario -->
+        <OrchestrationStep Order="5" Type="ClaimsExchange">
           <ClaimsExchanges>
             <ClaimsExchange Id="AADUserReadWithObjectId" TechnicalProfileReferenceId="AAD-UserReadUsingObjectId" />
           </ClaimsExchanges>
         </OrchestrationStep>
 
-        <!-- Paso 7: Enrollment TOTP (si el usuario no tiene dispositivos registrados) -->
-        <OrchestrationStep Order="7" Type="InvokeSubJourney">
+        <!-- Paso 6 (antes 7): Enrollment TOTP (si el usuario no tiene dispositivos registrados) -->
+        <OrchestrationStep Order="6" Type="InvokeSubJourney">
           <JourneyList>
             <Candidate SubJourneyReferenceId="TotpFactor-Input" />
           </JourneyList>
         </OrchestrationStep>
 
-        <!-- Paso 8: Verificación TOTP (si el usuario tiene dispositivos registrados) -->
-        <OrchestrationStep Order="8" Type="InvokeSubJourney">
+        <!-- Paso 7 (antes 8): Verificación TOTP (si el usuario tiene dispositivos registrados) -->
+        <OrchestrationStep Order="7" Type="InvokeSubJourney">
           <JourneyList>
             <Candidate SubJourneyReferenceId="TotpFactor-Verify" />
           </JourneyList>
         </OrchestrationStep>
 
-        <!-- Paso 9: Emitir token -->
-        <OrchestrationStep Order="9" Type="SendClaims" CpimIssuerTechnicalProfileReferenceId="JwtIssuer" />
+        <!-- Paso 8 (antes 9): Emitir token -->
+        <OrchestrationStep Order="8" Type="SendClaims" CpimIssuerTechnicalProfileReferenceId="JwtIssuer" />
 
       </OrchestrationSteps>
       <ClientDefinition ReferenceId="DefaultWeb" />
@@ -675,7 +687,7 @@
         <!-- The following orchestration steps try to get the user identifier for different 
              type of authentication, such as local and social account.-->
         
-             <!-- Try to get the identifier from UserId-->
+        <!-- Try to get the identifier from UserId-->
         <OrchestrationStep Order="2" Type="ClaimsExchange">
           <Preconditions>
             <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
